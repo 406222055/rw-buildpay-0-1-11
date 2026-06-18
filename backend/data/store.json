@@ -1,0 +1,123 @@
+{
+  "users": [
+    {
+      "id": "u-owner",
+      "name": "林业主",
+      "role": "owner",
+      "title": "建设单位项目经理"
+    },
+    {
+      "id": "u-contractor",
+      "name": "周承包",
+      "role": "contractor",
+      "title": "施工单位负责人"
+    },
+    {
+      "id": "u-supervisor",
+      "name": "许监理",
+      "role": "supervisor",
+      "title": "监理工程师"
+    },
+    {
+      "id": "u-finance",
+      "name": "陈财务",
+      "role": "finance",
+      "title": "结算专员"
+    }
+  ],
+  "projects": [
+    {
+      "id": "p-river",
+      "code": "GC-2026-017",
+      "name": "河岸步道改造工程",
+      "owner": "东城建设办",
+      "contractor": "启明市政",
+      "supervisor": "正衡监理",
+      "contractAmount": 1280000,
+      "paidAmount": 384000,
+      "settlementAmount": 0,
+      "progress": 62,
+      "stage": "基础与铺装",
+      "status": "in_progress",
+      "statusText": "施工中",
+      "riskLevel": "中",
+      "deadline": "2026-07-22",
+      "updatedAt": "2026-06-18T01:27:47.345Z",
+      "progressReports": [
+        {
+          "id": "r-seed-1",
+          "progress": 62,
+          "stage": "基础与铺装",
+          "summary": "主路基层完成，亲水平台钢构安装完成 70%。",
+          "blockers": "夜间噪声审批未批复，西侧铺装班组暂缓进场。",
+          "reporter": "周承包",
+          "createdAt": "2026-06-18T01:27:47.345Z"
+        }
+      ],
+      "acceptanceRequests": [],
+      "settlementRequests": [],
+      "events": [
+        {
+          "id": "e-b3c7b291",
+          "type": "立项",
+          "actor": "系统",
+          "message": "项目已进入施工进度跟踪。",
+          "createdAt": "2026-06-18T01:27:47.345Z"
+        }
+      ]
+    },
+    {
+      "id": "p-school",
+      "code": "GC-2026-021",
+      "name": "实验小学教学楼修缮",
+      "owner": "城南教育局",
+      "contractor": "荣筑工程",
+      "supervisor": "信合监理",
+      "contractAmount": 760000,
+      "paidAmount": 228000,
+      "settlementAmount": 0,
+      "progress": 100,
+      "stage": "竣工资料",
+      "status": "acceptance_requested",
+      "statusText": "待验收",
+      "riskLevel": "低",
+      "deadline": "2026-06-29",
+      "updatedAt": "2026-06-18T01:27:47.345Z",
+      "progressReports": [
+        {
+          "id": "r-seed-2",
+          "progress": 100,
+          "stage": "竣工资料",
+          "summary": "屋面防水、墙面修补和电路整理均已完成。",
+          "blockers": "等待建设单位组织联合验收。",
+          "reporter": "周承包",
+          "createdAt": "2026-06-18T01:27:47.345Z"
+        }
+      ],
+      "acceptanceRequests": [
+        {
+          "id": "a-seed-1",
+          "scope": "教学楼二至四层修缮工程",
+          "evidence": "竣工图、材料合格证、现场照片已提交。",
+          "status": "pending",
+          "statusText": "待验收",
+          "requestedBy": "周承包",
+          "requestedAt": "2026-06-18T01:27:47.345Z",
+          "reviewedBy": "",
+          "reviewedAt": "",
+          "comment": ""
+        }
+      ],
+      "settlementRequests": [],
+      "events": [
+        {
+          "id": "e-afcd143a",
+          "type": "验收申请",
+          "actor": "周承包",
+          "message": "提交教学楼二至四层修缮工程验收。",
+          "createdAt": "2026-06-18T01:27:47.345Z"
+        }
+      ]
+    }
+  ]
+}
