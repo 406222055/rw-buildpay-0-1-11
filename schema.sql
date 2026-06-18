@@ -80,6 +80,22 @@ CREATE TABLE project_events (
   CONSTRAINT fk_event_project FOREIGN KEY (project_id) REFERENCES projects(id)
 );
 
+CREATE TABLE reconciliation_logs (
+  id VARCHAR(40) PRIMARY KEY,
+  period_type VARCHAR(10) NOT NULL,
+  period_value VARCHAR(10) NOT NULL,
+  period_label VARCHAR(40) NOT NULL,
+  exported_by VARCHAR(80) NOT NULL,
+  exported_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  project_count INTEGER NOT NULL DEFAULT 0,
+  total_contract_amount DECIMAL(14, 2) NOT NULL DEFAULT 0,
+  total_settlement_amount DECIMAL(14, 2) NOT NULL DEFAULT 0,
+  total_deduction DECIMAL(14, 2) NOT NULL DEFAULT 0,
+  total_final_amount DECIMAL(14, 2) NOT NULL DEFAULT 0
+);
+
+CREATE UNIQUE INDEX idx_recon_period ON reconciliation_logs(period_type, period_value);
+
 CREATE INDEX idx_projects_status ON projects(status);
 CREATE INDEX idx_projects_deadline ON projects(deadline);
 CREATE INDEX idx_progress_project_created ON progress_reports(project_id, created_at);

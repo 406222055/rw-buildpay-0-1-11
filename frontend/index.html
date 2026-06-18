@@ -17,10 +17,11 @@
           </div>
         </div>
         <nav class="nav">
-          <button class="active" type="button">项目台账</button>
-          <button type="button">进度跟踪</button>
-          <button type="button">验收结算</button>
-          <button type="button">过程留痕</button>
+          <button class="active" type="button" data-view="ledger">项目台账</button>
+          <button type="button" data-view="progress">进度跟踪</button>
+          <button type="button" data-view="acceptance">验收结算</button>
+          <button type="button" data-view="reconciliation">财务对账</button>
+          <button type="button" data-view="events">过程留痕</button>
         </nav>
       </aside>
 
@@ -38,7 +39,7 @@
 
         <section class="stats" id="stats"></section>
 
-        <section class="workspace">
+        <section class="workspace" data-view-section="ledger">
           <div class="project-list">
             <div class="section-head">
               <h2>项目</h2>
@@ -126,7 +127,82 @@
             </section>
           </div>
         </section>
+
+        <section class="workspace reconciliation-view" data-view-section="reconciliation" style="display:none">
+          <div class="panel reconciliation-controls">
+            <div class="section-head">
+              <h2>财务对账单</h2>
+              <span class="hint">按周期汇总已结算项目</span>
+            </div>
+            <div class="reconciliation-filters">
+              <label>周期类型
+                <select id="reconType">
+                  <option value="month">月度</option>
+                  <option value="quarter">季度</option>
+                </select>
+              </label>
+              <label id="reconMonthLabel">选择月份
+                <input id="reconMonth" type="month" />
+              </label>
+              <label id="reconQuarterLabel" style="display:none">选择季度
+                <select id="reconQuarter">
+                  <option value="2026-Q1">2026年 第一季度</option>
+                  <option value="2026-Q2">2026年 第二季度</option>
+                  <option value="2026-Q3">2026年 第三季度</option>
+                  <option value="2026-Q4">2026年 第四季度</option>
+                  <option value="2025-Q1">2025年 第一季度</option>
+                  <option value="2025-Q2">2025年 第二季度</option>
+                  <option value="2025-Q3">2025年 第三季度</option>
+                  <option value="2025-Q4">2025年 第四季度</option>
+                </select>
+              </label>
+              <button id="reconQueryBtn" type="button">查询</button>
+            </div>
+          </div>
+
+          <div class="panel reconciliation-result" id="reconResult" style="display:none">
+            <div class="section-head">
+              <h2 id="reconPeriodTitle"></h2>
+              <button id="reconExportBtn" type="button">导出 PDF</button>
+            </div>
+            <div id="reconExistingWarning" class="recon-warning" style="display:none"></div>
+            <table class="recon-table">
+              <thead>
+                <tr>
+                  <th>项目编号</th>
+                  <th>项目名称</th>
+                  <th>施工单位</th>
+                  <th>合同金额</th>
+                  <th>结算金额</th>
+                  <th>扣减合计</th>
+                  <th>实付金额</th>
+                  <th>结算确认人</th>
+                </tr>
+              </thead>
+              <tbody id="reconTableBody"></tbody>
+              <tfoot id="reconTableFoot"></tfoot>
+            </table>
+          </div>
+
+          <div class="panel reconciliation-logs" id="reconLogsPanel">
+            <div class="section-head">
+              <h2>导出记录</h2>
+            </div>
+            <div id="reconLogsList"></div>
+          </div>
+        </section>
       </main>
+    </div>
+
+    <div class="confirm-overlay" id="confirmOverlay" style="display:none">
+      <div class="confirm-dialog">
+        <h3 id="confirmTitle"></h3>
+        <p id="confirmMessage"></p>
+        <div class="confirm-actions">
+          <button id="confirmCancel" type="button">取消</button>
+          <button id="confirmOk" type="button" class="confirm-ok">继续导出</button>
+        </div>
+      </div>
     </div>
 
     <div class="toast" id="toast"></div>

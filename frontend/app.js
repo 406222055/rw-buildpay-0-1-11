@@ -1,7 +1,9 @@
 const state = {
   data: null,
   selectedProjectId: "",
-  selectedUserId: "u-contractor"
+  selectedUserId: "u-contractor",
+  currentView: "ledger",
+  reconResult: null
 };
 
 const els = {
@@ -18,7 +20,26 @@ const els = {
   acceptanceForm: document.querySelector("#acceptanceForm"),
   reviewForm: document.querySelector("#reviewForm"),
   settlementForm: document.querySelector("#settlementForm"),
-  payForm: document.querySelector("#payForm")
+  payForm: document.querySelector("#payForm"),
+  reconType: document.querySelector("#reconType"),
+  reconMonth: document.querySelector("#reconMonth"),
+  reconMonthLabel: document.querySelector("#reconMonthLabel"),
+  reconQuarter: document.querySelector("#reconQuarter"),
+  reconQuarterLabel: document.querySelector("#reconQuarterLabel"),
+  reconQueryBtn: document.querySelector("#reconQueryBtn"),
+  reconResult: document.querySelector("#reconResult"),
+  reconPeriodTitle: document.querySelector("#reconPeriodTitle"),
+  reconExportBtn: document.querySelector("#reconExportBtn"),
+  reconExistingWarning: document.querySelector("#reconExistingWarning"),
+  reconTableBody: document.querySelector("#reconTableBody"),
+  reconTableFoot: document.querySelector("#reconTableFoot"),
+  reconLogsPanel: document.querySelector("#reconLogsPanel"),
+  reconLogsList: document.querySelector("#reconLogsList"),
+  confirmOverlay: document.querySelector("#confirmOverlay"),
+  confirmTitle: document.querySelector("#confirmTitle"),
+  confirmMessage: document.querySelector("#confirmMessage"),
+  confirmCancel: document.querySelector("#confirmCancel"),
+  confirmOk: document.querySelector("#confirmOk")
 };
 
 function money(value) {
@@ -36,6 +57,18 @@ function dateTime(value) {
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit"
+  }).format(new Date(value));
+}
+
+function fullDateTime(value) {
+  if (!value) return "-";
+  return new Intl.DateTimeFormat("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit"
   }).format(new Date(value));
 }
 
@@ -80,6 +113,23 @@ function badgeClass(status) {
   if (["acceptance_requested", "settlement_requested", "ready_acceptance"].includes(status)) return "amber";
   if (["rectifying"].includes(status)) return "red";
   return "";
+}
+
+function switchView(viewName) {
+  state.currentView = viewName;
+  document.querySelectorAll("[data-view-section]").forEach(section => {
+    section.style.display = section.dataset.viewSection === viewName ? "" : "none";
+  });
+  document.querySelectorAll(".nav button").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.view === viewName);
+  });
+  const statsSection = document.querySelector("#stats");
+  if (viewName === "reconciliation") {
+    statsSection.style.display = "none";
+    loadReconLogs();
+  } else {
+    statsSection.style.display = "";
+  }
 }
 
 function renderStats() {
@@ -207,6 +257,99 @@ function renderForms(project) {
   setFormDisabled(els.payForm, !hasPendingSettlement);
 }
 
+function renderReconResult() {
+  if (!state.reconResult) {
+    els.reconResult.style.display = "none";
+    return;
+  }
+  const { items, totals, periodLabel, existingExport } = state.reconResult;
+  els.reconResult.style.display = "";
+  els.reconPeriodTitle.textContent = periodLabel + " 对账单";
+
+  if (existingExport) {
+    els.reconExistingWarning.style.display = "";
+    els.reconExistingWarning.innerHTML =
+      `<strong>重复导出提示</strong>：该周期已于 ${fullDateTime(existingExport.exportedAt)} 由 ${existingExport.exportedBy} 导出过，项目数 ${existingExport.projectCount}，实付合计 ${money(existingExport.totalFinalAmount)}。再次导出将覆盖原记录。`;
+  } else {
+    els.reconExistingWarning.style.display = "none";
+  }
+
+  if (items.length === 0) {
+    els.reconTableBody.innerHTML = `<tr><td colspan="8" class="recon-empty">该周期内无已结算项目</td></tr>`;
+    els.reconTableFoot.innerHTML = "";
+    els.reconExportBtn.disabled = true;
+    return;
+  }
+
+  els.reconExportBtn.disabled = false;
+  els.reconTableBody.innerHTML = items.map(item => `
+    <tr>
+      <td>${item.projectCode}</td>
+      <td>${item.projectName}</td>
+      <td>${item.contractor}</td>
+      <td class="num">${money(item.contractAmount)}</td>
+      <td class="num">${money(item.settlementAmount)}</td>
+      <td class="num">${money(item.deduction)}</td>
+      <td class="num">${money(item.finalAmount)}</td>
+      <td>${item.paidBy}</td>
+    </tr>
+  `).join("");
+
+  els.reconTableFoot.innerHTML = `
+    <tr>
+      <td colspan="3"><strong>合计</strong></td>
+      <td class="num"><strong>${money(totals.contractAmount)}</strong></td>
+      <td class="num"><strong>${money(totals.settlementAmount)}</strong></td>
+      <td class="num"><strong>${money(totals.deduction)}</strong></td>
+      <td class="num"><strong>${money(totals.finalAmount)}</strong></td>
+      <td></td>
+    </tr>
+  `;
+}
+
+async function loadReconLogs() {
+  try {
+    const result = await request("/api/reconciliation/logs");
+    renderReconLogs(result.logs);
+  } catch (error) {
+    els.reconLogsList.innerHTML = `<p class="recon-empty">加载导出记录失败</p>`;
+  }
+}
+
+function renderReconLogs(logs) {
+  if (!logs || logs.length === 0) {
+    els.reconLogsList.innerHTML = `<p class="recon-empty">暂无导出记录</p>`;
+    return;
+  }
+  const sorted = [...logs].sort((a, b) => new Date(b.exportedAt) - new Date(a.exportedAt));
+  els.reconLogsList.innerHTML = `
+    <table class="recon-table recon-logs-table">
+      <thead>
+        <tr>
+          <th>周期</th>
+          <th>导出人</th>
+          <th>导出时间</th>
+          <th>项目数</th>
+          <th>合同金额</th>
+          <th>实付金额</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${sorted.map(log => `
+          <tr>
+            <td>${log.periodLabel}</td>
+            <td>${log.exportedBy}</td>
+            <td>${fullDateTime(log.exportedAt)}</td>
+            <td class="num">${log.projectCount}</td>
+            <td class="num">${money(log.totalContractAmount)}</td>
+            <td class="num">${money(log.totalFinalAmount)}</td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+}
+
 function render() {
   if (!state.data) return;
   const project = currentProject();
@@ -217,6 +360,7 @@ function render() {
   renderFlow(project);
   renderTimeline(project);
   renderForms(project);
+  renderReconResult();
 }
 
 async function postAction(path, body) {
@@ -232,7 +376,106 @@ function formData(form) {
   return Object.fromEntries(new FormData(form).entries());
 }
 
+function getReconPeriodValue() {
+  if (els.reconType.value === "month") {
+    return els.reconMonth.value;
+  }
+  return els.reconQuarter.value;
+}
+
+function showConfirm(title, message) {
+  return new Promise(resolve => {
+    els.confirmTitle.textContent = title;
+    els.confirmMessage.textContent = message;
+    els.confirmOverlay.style.display = "";
+    const onOk = () => {
+      cleanup();
+      resolve(true);
+    };
+    const onCancel = () => {
+      cleanup();
+      resolve(false);
+    };
+    const cleanup = () => {
+      els.confirmOverlay.style.display = "none";
+      els.confirmOk.removeEventListener("click", onOk);
+      els.confirmCancel.removeEventListener("click", onCancel);
+    };
+    els.confirmOk.addEventListener("click", onOk);
+    els.confirmCancel.addEventListener("click", onCancel);
+  });
+}
+
+async function queryReconciliation() {
+  const type = els.reconType.value;
+  const value = getReconPeriodValue();
+  if (!value) {
+    showToast("请先选择周期", "error");
+    return;
+  }
+  try {
+    const result = await request(`/api/reconciliation?type=${type}&value=${encodeURIComponent(value)}`);
+    state.reconResult = result;
+    renderReconResult();
+  } catch (error) {
+    showToast(error.message, "error");
+  }
+}
+
+async function exportReconciliation(force = false) {
+  if (!state.reconResult) return;
+  const { periodType, periodValue } = state.reconResult;
+  const user = currentUser();
+  const body = { type: periodType, value: periodValue, force, exportedBy: user.name };
+
+  try {
+    const response = await fetch("/api/reconciliation/export", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+
+    if (response.status === 409) {
+      const data = await response.json();
+      const confirmed = await showConfirm(
+        "重复导出提示",
+        `该周期已于 ${fullDateTime(data.existingExport.exportedAt)} 由 ${data.existingExport.exportedBy} 导出过。是否继续？`
+      );
+      if (confirmed) {
+        await exportReconciliation(true);
+      }
+      return;
+    }
+
+    if (!response.ok) {
+      const data = await response.json();
+      throw new Error(data.error || "导出失败");
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `reconciliation-${periodValue}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("PDF 已导出");
+    loadReconLogs();
+  } catch (error) {
+    showToast(error.message, "error");
+  }
+}
+
 function bindEvents() {
+  document.querySelectorAll(".nav button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const view = btn.dataset.view;
+      if (view) switchView(view);
+    });
+  });
+
   els.roleSelect.addEventListener("change", event => {
     state.selectedUserId = event.target.value;
     render();
@@ -320,6 +563,20 @@ function bindEvents() {
     } catch (error) {
       showToast(error.message, "error");
     }
+  });
+
+  els.reconType.addEventListener("change", () => {
+    const isMonth = els.reconType.value === "month";
+    els.reconMonthLabel.style.display = isMonth ? "" : "none";
+    els.reconQuarterLabel.style.display = isMonth ? "none" : "";
+  });
+
+  els.reconQueryBtn.addEventListener("click", () => {
+    queryReconciliation();
+  });
+
+  els.reconExportBtn.addEventListener("click", () => {
+    exportReconciliation(false);
   });
 }
 

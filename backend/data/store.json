@@ -25,6 +25,34 @@
       "title": "结算专员"
     }
   ],
+  "reconciliationLogs": [
+    {
+      "id": "rl-1e93bfaf",
+      "periodType": "month",
+      "periodValue": "2026-06",
+      "periodLabel": "2026年6月",
+      "exportedBy": "???",
+      "exportedAt": "2026-06-18T01:53:47.746Z",
+      "projectCount": 0,
+      "totalContractAmount": 0,
+      "totalSettlementAmount": 0,
+      "totalDeduction": 0,
+      "totalFinalAmount": 0
+    },
+    {
+      "id": "rl-3521d857",
+      "periodType": "quarter",
+      "periodValue": "2026-Q2",
+      "periodLabel": "2026年第2季度",
+      "exportedBy": "???",
+      "exportedAt": "2026-06-18T01:53:53.155Z",
+      "projectCount": 0,
+      "totalContractAmount": 0,
+      "totalSettlementAmount": 0,
+      "totalDeduction": 0,
+      "totalFinalAmount": 0
+    }
+  ],
   "projects": [
     {
       "id": "p-river",
@@ -42,7 +70,7 @@
       "statusText": "施工中",
       "riskLevel": "中",
       "deadline": "2026-07-22",
-      "updatedAt": "2026-06-18T01:27:47.345Z",
+      "updatedAt": "2026-06-18T01:46:12.251Z",
       "progressReports": [
         {
           "id": "r-seed-1",
@@ -51,18 +79,18 @@
           "summary": "主路基层完成，亲水平台钢构安装完成 70%。",
           "blockers": "夜间噪声审批未批复，西侧铺装班组暂缓进场。",
           "reporter": "周承包",
-          "createdAt": "2026-06-18T01:27:47.345Z"
+          "createdAt": "2026-06-18T01:46:12.251Z"
         }
       ],
       "acceptanceRequests": [],
       "settlementRequests": [],
       "events": [
         {
-          "id": "e-b3c7b291",
+          "id": "e-8df8a0bb",
           "type": "立项",
           "actor": "系统",
           "message": "项目已进入施工进度跟踪。",
-          "createdAt": "2026-06-18T01:27:47.345Z"
+          "createdAt": "2026-06-18T01:46:12.251Z"
         }
       ]
     },
@@ -82,7 +110,7 @@
       "statusText": "待验收",
       "riskLevel": "低",
       "deadline": "2026-06-29",
-      "updatedAt": "2026-06-18T01:27:47.345Z",
+      "updatedAt": "2026-06-18T01:46:12.251Z",
       "progressReports": [
         {
           "id": "r-seed-2",
@@ -91,7 +119,7 @@
           "summary": "屋面防水、墙面修补和电路整理均已完成。",
           "blockers": "等待建设单位组织联合验收。",
           "reporter": "周承包",
-          "createdAt": "2026-06-18T01:27:47.345Z"
+          "createdAt": "2026-06-18T01:46:12.251Z"
         }
       ],
       "acceptanceRequests": [
@@ -102,7 +130,7 @@
           "status": "pending",
           "statusText": "待验收",
           "requestedBy": "周承包",
-          "requestedAt": "2026-06-18T01:27:47.345Z",
+          "requestedAt": "2026-06-18T01:46:12.251Z",
           "reviewedBy": "",
           "reviewedAt": "",
           "comment": ""
@@ -111,11 +139,11 @@
       "settlementRequests": [],
       "events": [
         {
-          "id": "e-afcd143a",
+          "id": "e-b965e744",
           "type": "验收申请",
           "actor": "周承包",
           "message": "提交教学楼二至四层修缮工程验收。",
-          "createdAt": "2026-06-18T01:27:47.345Z"
+          "createdAt": "2026-06-18T01:46:12.251Z"
         }
       ]
     }

@@ -433,6 +433,191 @@ textarea:focus {
   display: block;
 }
 
+.reconciliation-view {
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.reconciliation-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.reconciliation-filters label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  min-width: 160px;
+}
+
+.reconciliation-filters label select,
+.reconciliation-filters label input {
+  width: 100%;
+}
+
+.reconciliation-filters > button {
+  border: 0;
+  border-radius: 6px;
+  background: var(--blue);
+  color: #fff;
+  padding: 9px 18px;
+  white-space: nowrap;
+  align-self: end;
+  height: 38px;
+}
+
+.recon-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.recon-table th,
+.recon-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.recon-table thead th {
+  background: var(--soft);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.recon-table tfoot td {
+  background: var(--soft);
+  border-top: 2px solid var(--line);
+  border-bottom: 0;
+}
+
+.recon-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.recon-empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 24px 12px;
+}
+
+.recon-warning {
+  background: #fffbeb;
+  border: 1px solid #f59e0b;
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #92400e;
+}
+
+.recon-warning strong {
+  color: #78350f;
+}
+
+.reconciliation-result .section-head button {
+  border: 0;
+  border-radius: 6px;
+  background: var(--green);
+  color: #fff;
+  padding: 9px 14px;
+}
+
+.reconciliation-result .section-head button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.confirm-dialog {
+  background: #fff;
+  border-radius: 10px;
+  padding: 24px 28px;
+  max-width: 440px;
+  width: 90%;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+}
+
+.confirm-dialog h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  color: var(--ink);
+}
+
+.confirm-dialog p {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.confirm-actions button {
+  border: 0;
+  border-radius: 6px;
+  padding: 9px 18px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.confirm-actions #confirmCancel {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.confirm-actions .confirm-ok {
+  background: var(--amber);
+  color: #fff;
+}
+
+.recon-logs-table {
+  font-size: 12px;
+}
+
+.reconciliation-logs {
+  margin-top: 0;
+}
+
+@media (max-width: 1120px) {
+  .reconciliation-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .recon-table th,
+  .recon-table td {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  .recon-table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
 @media (max-width: 1120px) {
   .shell {
     grid-template-columns: 1fr;

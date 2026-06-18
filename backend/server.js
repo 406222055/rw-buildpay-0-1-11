@@ -37,6 +37,7 @@ function seedData() {
       { id: "u-supervisor", name: "许监理", role: "supervisor", title: "监理工程师" },
       { id: "u-finance", name: "陈财务", role: "finance", title: "结算专员" }
     ],
+    reconciliationLogs: [],
     projects: [
       {
         id: "p-river",
@@ -253,6 +254,360 @@ function requireNumber(value, label, min, max) {
   return number;
 }
 
+function parsePeriod(type, value) {
+  if (type === "month") {
+    const match = value.match(/^(\d{4})-(\d{2})$/);
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    if (month < 1 || month > 12) return null;
+    const start = new Date(year, month - 1, 1);
+    const end = new Date(year, month, 1);
+    return { start, end, label: `${year}年${month}月` };
+  }
+  if (type === "quarter") {
+    const match = value.match(/^(\d{4})-Q(\d)$/);
+    if (!match) return null;
+    const year = Number(match[1]);
+    const q = Number(match[2]);
+    if (q < 1 || q > 4) return null;
+    const startMonth = (q - 1) * 3;
+    const start = new Date(year, startMonth, 1);
+    const end = new Date(year, startMonth + 3, 1);
+    return { start, end, label: `${year}年第${q}季度` };
+  }
+  return null;
+}
+
+function collectSettledProjects(projects, periodInfo) {
+  const result = [];
+  for (const project of projects) {
+    const paidSettlements = project.settlementRequests.filter(s => s.status === "paid");
+    for (const settlement of paidSettlements) {
+      const paidAt = new Date(settlement.paidAt);
+      if (paidAt >= periodInfo.start && paidAt < periodInfo.end) {
+        result.push({
+          projectId: project.id,
+          projectCode: project.code,
+          projectName: project.name,
+          contractor: project.contractor,
+          owner: project.owner,
+          contractAmount: project.contractAmount,
+          settlementAmount: settlement.requestedAmount,
+          deduction: settlement.deduction,
+          finalAmount: settlement.finalAmount,
+          paidAt: settlement.paidAt,
+          paidBy: settlement.paidBy
+        });
+      }
+    }
+  }
+  return result;
+}
+
+function buildPdf(periodInfo, items) {
+  const totalContract = items.reduce((s, i) => s + i.contractAmount, 0);
+  const totalSettlement = items.reduce((s, i) => s + i.settlementAmount, 0);
+  const totalDeduction = items.reduce((s, i) => s + i.deduction, 0);
+  const totalFinal = items.reduce((s, i) => s + i.finalAmount, 0);
+
+  const COL_X = [40, 130, 230, 310, 380, 440];
+  const COL_W = [90, 100, 80, 70, 60, 100];
+  const HEADER_H = 24;
+  const ROW_H = 20;
+  const PAGE_W = 595;
+  const PAGE_H = 842;
+  const MARGIN_TOP = 60;
+  const HEADER_LABELS = ["项目编号", "项目名称", "合同金额", "结算金额", "扣减", "实付金额"];
+
+  function moneyStr(v) {
+    return v.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  const objects = [];
+  let objId = 1;
+  const fontId = objId++;
+  objects.push(`${fontId} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj`);
+  const fontId2 = objId++;
+  objects.push(`${fontId2} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj`);
+
+  const pages = [];
+  let pageItems = [...items];
+  let pageIndex = 0;
+
+  while (pageItems.length > 0 || pageIndex === 0) {
+    const maxRows = Math.floor((PAGE_H - MARGIN_TOP - 120) / ROW_H);
+    const currentChunk = pageItems.splice(0, Math.max(maxRows - 3, 5));
+    const streamLines = [];
+
+    streamLines.push("BT");
+    streamLines.push(`/F2 16 Tf`);
+    streamLines.push(`1 0 0 1 ${PAGE_W / 2 - 90} ${PAGE_H - 40} Tm`);
+    streamLines.push(`(Financial Reconciliation) Tj`);
+    streamLines.push(`/F2 12 Tf`);
+    streamLines.push(`0 -22 Td`);
+    streamLines.push(`(Period: ${periodInfo.label}) Tj`);
+    streamLines.push("ET");
+
+    let y = PAGE_H - MARGIN_TOP - 20;
+
+    streamLines.push("BT");
+    streamLines.push(`/F2 9 Tf`);
+    for (let col = 0; col < HEADER_LABELS.length; col++) {
+      streamLines.push(`1 0 0 1 ${COL_X[col]} ${y} Tm`);
+      streamLines.push(`(${HEADER_LABELS[col]}) Tj`);
+    }
+    streamLines.push("ET");
+
+    streamLines.push(`0.8 0.8 0.8 rg`);
+    streamLines.push(`${COL_X[0]} ${y - 3} ${PAGE_W - 80} ${HEADER_H} re f`);
+    streamLines.push(`0 g`);
+
+    y -= HEADER_H;
+
+    for (const item of currentChunk) {
+      const row = [
+        item.projectCode,
+        item.projectName.substring(0, 8),
+        moneyStr(item.contractAmount),
+        moneyStr(item.settlementAmount),
+        moneyStr(item.deduction),
+        moneyStr(item.finalAmount)
+      ];
+      streamLines.push("BT");
+      streamLines.push(`/F1 8 Tf`);
+      for (let col = 0; col < row.length; col++) {
+        streamLines.push(`1 0 0 1 ${COL_X[col]} ${y} Tm`);
+        streamLines.push(`(${row[col].replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)")}) Tj`);
+      }
+      streamLines.push("ET");
+      y -= ROW_H;
+    }
+
+    y -= 10;
+    streamLines.push(`0.85 0.85 0.85 rg`);
+    streamLines.push(`${COL_X[0]} ${y - 2} ${PAGE_W - 80} 2 re f`);
+    streamLines.push(`0 g`);
+    y -= 18;
+
+    const summaryRow = ["合计", "", moneyStr(totalContract), moneyStr(totalSettlement), moneyStr(totalDeduction), moneyStr(totalFinal)];
+    streamLines.push("BT");
+    streamLines.push(`/F2 9 Tf`);
+    for (let col = 0; col < summaryRow.length; col++) {
+      streamLines.push(`1 0 0 1 ${COL_X[col]} ${y} Tm`);
+      streamLines.push(`(${summaryRow[col]}) Tj`);
+    }
+    streamLines.push("ET");
+
+    y -= 30;
+    streamLines.push("BT");
+    streamLines.push(`/F1 8 Tf`);
+    streamLines.push(`1 0 0 1 40 ${y} Tm`);
+    const exportTime = new Date().toISOString().replace("T", " ").substring(0, 19);
+    streamLines.push(`(Exported: ${exportTime}  Items: ${items.length}) Tj`);
+    streamLines.push("ET");
+
+    const stream = streamLines.join("\n");
+    const streamId = objId++;
+    objects.push(`${streamId} 0 obj\n<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream\nendobj`);
+    const pageId = objId++;
+    pages.push(`${pageId} 0 obj\n<< /Type /Page /Parent PAGES_REF /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Contents ${streamId} 0 R /Resources << /Font << /F1 ${fontId} 0 R /F2 ${fontId2} 0 R >> >> >>\nendobj`);
+    pageIndex++;
+    if (currentChunk.length === 0) break;
+  }
+
+  const pagesId = objId++;
+  const pagesObj = `${pagesId} 0 obj\n<< /Type /Pages /Kids [${pages.map((_, i) => {
+    const pid = fontId + 2 + i * 2 + 1;
+    return `${pid} 0 R`;
+  }).join(" ")}] /Count ${pages.length} >>\nendobj`;
+
+  const correctedPages = pages.map(p => p.replace("PAGES_REF", `${pagesId} 0 R`));
+
+  const catalogId = objId++;
+  const catalogObj = `${catalogId} 0 obj\n<< /Type /Catalog /Pages ${pagesId} 0 R >>\nendobj`;
+
+  const allObjects = [fontId, fontId2];
+  let streamObjIds = [];
+  for (let i = 0; i < pages.length; i++) {
+    streamObjIds.push(fontId + 2 + i * 2);
+    allObjects.push(fontId + 2 + i * 2);
+    allObjects.push(fontId + 2 + i * 2 + 1);
+  }
+  allObjects.push(pagesId);
+  allObjects.push(catalogId);
+
+  const body = objects.join("\n") + "\n" + correctedPages.join("\n") + "\n" + pagesObj + "\n" + catalogObj;
+
+  const offsets = [];
+  let pos = 0;
+  const header = "%PDF-1.4\n";
+  pos = header.length;
+
+  const sortedObjRefs = [];
+  const objMap = new Map();
+  objects.forEach((_, i) => {
+    const id = i === 0 ? fontId : i === 1 ? fontId2 : streamObjIds[i - 2] || fontId;
+    objMap.set(id, objects[i]);
+  });
+
+  let pdfParts = [header];
+  const allObjIds = [...new Set(allObjects)].sort((a, b) => a - b);
+  const objOffsets = new Map();
+
+  for (const objContent of objects) {
+    const idMatch = objContent.match(/^(\d+)/);
+    if (idMatch) {
+      objOffsets.set(Number(idMatch[1]), pos);
+    }
+    pdfParts.push(objContent + "\n");
+    pos += Buffer.byteLength(objContent + "\n");
+  }
+
+  for (const pObj of correctedPages) {
+    const idMatch = pObj.match(/^(\d+)/);
+    if (idMatch) {
+      objOffsets.set(Number(idMatch[1]), pos);
+    }
+    pdfParts.push(pObj + "\n");
+    pos += Buffer.byteLength(pObj + "\n");
+  }
+
+  objOffsets.set(pagesId, pos);
+  pdfParts.push(pagesObj + "\n");
+  pos += Buffer.byteLength(pagesObj + "\n");
+
+  objOffsets.set(catalogId, pos);
+  pdfParts.push(catalogObj + "\n");
+  pos += Buffer.byteLength(catalogObj + "\n");
+
+  const xrefStart = pos;
+  const xrefLines = ["xref", `0 ${catalogId + 1}`, "0000000000 65535 f \n"];
+  for (let i = 1; i <= catalogId; i++) {
+    const offset = objOffsets.get(i);
+    if (offset !== undefined) {
+      xrefLines.push(String(offset).padStart(10, "0") + " 00000 n \n");
+    } else {
+      xrefLines.push("0000000000 00000 f \n");
+    }
+  }
+
+  pdfParts.push(xrefLines.join(""));
+  pdfParts.push(`trailer\n<< /Size ${catalogId + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+
+  return Buffer.from(pdfParts.join(""));
+}
+
+function handleReconciliationApi(req, res, pathname) {
+  const store = readStore();
+
+  if (req.method === "GET" && pathname === "/api/reconciliation") {
+    const url = new URL(req.url, `http://${req.headers.host}`);
+    const type = url.searchParams.get("type") || "month";
+    const value = url.searchParams.get("value") || "";
+    const periodInfo = parsePeriod(type, value);
+    if (!periodInfo) {
+      sendError(res, 400, "周期参数不正确，月份格式 YYYY-MM，季度格式 YYYY-QN");
+      return;
+    }
+    const items = collectSettledProjects(store.projects, periodInfo);
+    const existingLog = store.reconciliationLogs.find(
+      log => log.periodType === type && log.periodValue === value
+    );
+    sendJson(res, 200, {
+      periodType: type,
+      periodValue: value,
+      periodLabel: periodInfo.label,
+      items,
+      totals: {
+        contractAmount: items.reduce((s, i) => s + i.contractAmount, 0),
+        settlementAmount: items.reduce((s, i) => s + i.settlementAmount, 0),
+        deduction: items.reduce((s, i) => s + i.deduction, 0),
+        finalAmount: items.reduce((s, i) => s + i.finalAmount, 0)
+      },
+      existingExport: existingLog || null
+    });
+    return;
+  }
+
+  if (req.method === "POST" && pathname === "/api/reconciliation/export") {
+    (async () => {
+      try {
+        const body = await parseBody(req);
+        const type = body.type || "month";
+        const value = body.value || "";
+        const force = body.force === true;
+        const exportedBy = body.exportedBy || "";
+
+        const periodInfo = parsePeriod(type, value);
+        if (!periodInfo) {
+          sendError(res, 400, "周期参数不正确");
+          return;
+        }
+
+        const existingLog = store.reconciliationLogs.find(
+          log => log.periodType === type && log.periodValue === value
+        );
+
+        if (existingLog && !force) {
+          sendJson(res, 409, {
+            warning: "该周期已有导出记录",
+            existingExport: existingLog
+          });
+          return;
+        }
+
+        const items = collectSettledProjects(store.projects, periodInfo);
+        const pdfBuffer = buildPdf(periodInfo, items);
+
+        const logEntry = {
+          id: makeId("rl"),
+          periodType: type,
+          periodValue: value,
+          periodLabel: periodInfo.label,
+          exportedBy,
+          exportedAt: now(),
+          projectCount: items.length,
+          totalContractAmount: items.reduce((s, i) => s + i.contractAmount, 0),
+          totalSettlementAmount: items.reduce((s, i) => s + i.settlementAmount, 0),
+          totalDeduction: items.reduce((s, i) => s + i.deduction, 0),
+          totalFinalAmount: items.reduce((s, i) => s + i.finalAmount, 0)
+        };
+
+        if (existingLog && force) {
+          const idx = store.reconciliationLogs.findIndex(
+            log => log.periodType === type && log.periodValue === value
+          );
+          if (idx >= 0) store.reconciliationLogs[idx] = logEntry;
+        } else {
+          store.reconciliationLogs.push(logEntry);
+        }
+        writeStore(store);
+
+        const filename = `reconciliation-${value}.pdf`;
+        res.writeHead(200, {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${encodeURIComponent(filename)}"`,
+          "Content-Length": pdfBuffer.length,
+          "Access-Control-Allow-Origin": "*",
+          "X-Reconciliation-Log-Id": logEntry.id
+        });
+        res.end(pdfBuffer);
+      } catch (error) {
+        sendError(res, 400, error.message);
+      }
+    })();
+    return;
+  }
+
+  if (req.method === "GET" && pathname === "/api/reconciliation/logs") {
+    sendJson(res, 200, { logs: store.reconciliationLogs });
+    return;
+  }
+
+  return false;
+}
+
 async function handleApi(req, res, pathname) {
   const store = readStore();
 
@@ -453,6 +808,10 @@ const server = http.createServer((req, res) => {
   if (req.method === "OPTIONS") {
     sendJson(res, 204, {});
     return;
+  }
+  if (url.pathname.startsWith("/api/reconciliation")) {
+    const handled = handleReconciliationApi(req, res, url.pathname);
+    if (handled !== false) return;
   }
   if (url.pathname.startsWith("/api/")) {
     handleApi(req, res, url.pathname).catch(error => sendError(res, 500, error.message));
